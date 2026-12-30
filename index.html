@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>My gym</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My gym">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#45531a">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--card:#f0f4dc;--ink:#20270d;--mut:#5b6440;--line:#cfd8ab;--grn:#56671f;--on:#fff;--red:#d13a1f;--head:#45531a}
+@media(prefers-color-scheme:dark){:root{--bg:#14190a;--card:#232b12;--ink:#f1f5df;--mut:#b3bd90;--line:#46532a;--grn:#b4cc58;--on:#1a200c;--red:#ff7a5c;--head:#323d13}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;padding-bottom:calc(150px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+main,header>div{max-width:560px;margin:auto;padding-inline:16px}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+h1,h2,h3,p{margin:0}h2{font-size:30px;line-height:1.1}h3{font-size:19px;margin:28px 0 10px}
+.mut{color:var(--mut);font-size:15px}
+header{background:var(--head);color:#fff;padding-top:calc(14px + env(safe-area-inset-top))}
+header .r{display:flex;justify-content:space-between;align-items:flex-end}
+h1{font-size:20px}.big{font-size:52px;font-weight:800;line-height:1}
+header svg{display:block;width:100%;margin-top:-6px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:16px 0 22px}
+.days button{border:2px solid transparent;border-radius:14px;background:var(--card);padding:7px 0;min-height:60px;font-size:14px;font-weight:600}
+.days [aria-pressed=true]{border-color:var(--red)}
+.days i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;margin:3px auto 0;font-style:normal;font-size:13px}
+.days .todo{border:2px solid var(--grn)}.days .done{background:var(--grn);color:var(--on)}.days .pass{background:var(--line)}
+.ex{background:var(--card);border-radius:18px;padding:12px 14px;margin-top:10px}
+.ex .top{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.ex .nm{background:none;border:0;padding:6px 0;text-align:left;flex:1;font-weight:700}
+.ex .nm small{display:block;font-weight:500;color:var(--mut);font-size:14px}
+.sets{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:156px}
+.set{width:46px;height:46px;border-radius:50%;border:2.5px solid var(--grn);background:var(--bg);font-weight:700;padding:0}
+.set[aria-pressed=true]{background:var(--grn);color:var(--on)}
+.more{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;font-size:16px}
+.step{display:flex;align-items:center;gap:8px;margin-top:10px}.step span{flex:1}.step b{min-width:26px;text-align:center}
+.step button{width:44px;height:44px;border-radius:12px;border:0;background:var(--bg);font-weight:800;font-size:20px}
+input[type=text],textarea{width:100%;font-size:16px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:11px;margin-top:6px}
+.btn{display:block;width:100%;min-height:54px;border:0;border-radius:18px;background:var(--red);color:#fff;font-weight:800;margin-top:18px}
+@media(prefers-color-scheme:dark){.btn{color:#2b0c04}}
+.btn:disabled{background:var(--line);color:var(--mut)}
+.link{display:block;width:100%;min-height:46px;border:0;background:none;color:var(--mut);text-decoration:underline;margin-top:6px;font-size:16px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:18px}
+.stats div{background:var(--card);border-radius:18px;padding:14px}.stats b{display:block;font-size:36px;line-height:1.05}
+.wk{display:grid;grid-template-columns:76px repeat(3,1fr);gap:7px;align-items:center;margin-top:7px;font-size:15px}
+.wk button{height:44px;border-radius:12px;border:2px dashed var(--line);background:none;font-size:14px}
+.wk .done{background:var(--grn);color:var(--on);border:0;font-weight:700}.wk .pass{background:var(--card);border-style:solid}
+.badges{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px;text-align:center;font-size:14px;line-height:1.25}
+.badges svg{width:64px;display:block;margin:0 auto 4px}.badges .off{color:var(--mut)}
+ul{list-style:none;padding:0;margin:0}li{padding:11px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
+nav{position:fixed;inset:auto 0 0;display:flex;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:3}
+nav button{flex:1;min-height:56px;border:0;background:none;font-weight:700;color:var(--mut)}nav [aria-current=page]{color:var(--ink);box-shadow:inset 0 3px var(--red)}
+#timer{position:fixed;inset:auto 12px calc(66px + env(safe-area-inset-bottom));max-width:536px;margin:auto;background:var(--head);color:#fff;border-radius:20px;padding:10px 12px 10px 18px;display:flex;align-items:center;gap:8px;z-index:4;box-shadow:0 6px 22px #0005}
+#timer[hidden]{display:none}#timer.go{background:#c2331a;animation:go .5s 4 alternate}@keyframes go{to{transform:scale(1.04)}}#timer b{font-size:30px;flex:1;font-variant-numeric:tabular-nums}
+#timer button{min-height:44px;border:0;border-radius:12px;background:#ffffff26;color:#fff;padding:0 14px;font-weight:700}
+dialog{border:0;border-radius:26px;background:var(--bg);color:var(--ink);padding:24px;width:min(420px,calc(100% - 32px));text-align:center}
+dialog::backdrop{background:#10140699}dialog .pop{width:120px;animation:pop .6s cubic-bezier(.3,1.7,.5,1)}
+@keyframes pop{from{transform:scale(0) rotate(-60deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<header><div><div class="r"><h1>My gym</h1></div><div class="r" style="margin-top:8px"><div><div class="big" id="streak">0</div><div id="streakL">sessions in a row</div></div><div style="text-align:right" id="total"></div></div><div id="branch"></div></div></header>
+<main id="main"></main>
+<div id="timer" hidden><span id="tl">Rest</span><b id="tt"></b><button data-a="plus">+15s</button><button data-a="skip">Skip</button></div>
+<nav><button data-a="tab" data-v="today">Today</button><button data-a="tab" data-v="progress">Progress</button><button data-a="tab" data-v="tips">Plan</button></nav>
+<dialog id="dlg"></dialog>
+<script>{
+/* ---------- ROUTINE: edit exercises here ---------- */
+const EX={
+ press:["Leg press","Feet hip-width on the plate. Push through your heels and stop just before your knees lock."],
+ curl:["Seated leg curl","Line your knees up with the machine's pivot. Pull down smoothly, then return slowly."],
+ ext:["Leg extension","Back against the pad. Lift smoothly, pause at the top, and don't swing."],
+ abd:["Hip abductor","Outwards. Sit tall, press your knees apart, and return slowly without letting the weights clunk."],
+ add:["Hip adductor, upright","Inwards. Sit tall and squeeze your knees together with control."],
+ addl:["Hip adductor, leaning forwards","Inwards. Lean from your hips with a long, flat back. Same slow squeeze."],
+ lat:["Lat pulldown","Pull the bar to your upper chest, elbows down. Keep it in front of you, never behind your neck."],
+ chest:["Seated chest press","Handles level with mid-chest. Press forward with your shoulders down and back on the pad."],
+ row:["Seated row","Chest tall. Pull your elbows back and squeeze your shoulder blades together."],
+ bicep:["Bicep curl machine","Upper arms stay on the pad. Lower slowly rather than letting it drop."],
+ shoulder:["Shoulder press machine","Back on the pad, ribs down. Press up without shrugging or arching."],
+ crunch:["Abdominal crunch machine","Curl your ribs towards your hips using your tummy, not your arms."],
+ bird:["Bird dogs","On hands and knees, reach the opposite arm and leg. Keep your hips level. Check with your PT whether 15 is per side or in total."],
+ dead:["Dead bugs","On your back, lower the opposite arm and leg. Keep your lower back gently pressed down. Check with your PT whether 15 is per side or in total."]};
+const ONE={warm:["Warm-up","5–10 min gentle walking or cycling"],tread:["Treadmill","5–10 min easy walking"],cross:["Cross trainer","5–10 min comfortable pace"],stretch:["Gentle stretching","Slow and easy, nothing painful"]};
+const PLAN={
+ legs:{day:0,name:"Legs",parts:[["Warm up",["warm"]],["Machines",["press","curl","ext","abd","add","addl"]],["Cardio",["tread"]]]},
+ upper:{day:2,name:"Upper body",parts:[["Warm up",["warm"]],["Machines",["lat","chest","row","bicep","shoulder"]],["Cardio",["cross"]]]},
+ full:{day:4,name:"Full body & core",parts:[["Warm up",["warm"]],["Full-body machines",["press","row","chest"]],["Core",["crunch","bird","dead"]],["Cardio and cool down",["cross","stretch"]]]}};
+const TYPES=Object.keys(PLAN),DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const TIPS=["Bring a water bottle.","Warm up before starting.","Take breaks between sets.","Use comfortable resistance.","Ask for help with unfamiliar machines.","Focus on good technique rather than heavy weights.","Stop if something hurts.","Eat enough and get plenty of sleep to support recovery."];
+/* ---------- storage ---------- */
+const KEY="gym-tracker-v1",fresh=()=>({v:1,slots:{},ticks:{},cfg:{},fun:{},rest:60});
+let S=fresh();try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.slots)S={...S,...x}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){say("Couldn't save","This phone isn't letting the app store progress. Check you're not in private browsing.")}};
+try{navigator.storage?.persist?.()}catch(e){}
+/* ---------- helpers ---------- */
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,0)+"-"+String(d.getDate()).padStart(2,0);
+const day=s=>new Date(s+"T12:00:00"),add=(s,n)=>{const d=day(s);d.setDate(d.getDate()+n);return iso(d)};
+const dow=()=>(new Date().getDay()+6)%7,week=()=>add(iso(new Date()),-dow());
+const nice=s=>day(s).toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+const pl=(n,w)=>n+" "+w+(n===1?"":"s");
+const cfg=id=>{const c=S.cfg[id]||{};return{sets:Math.min(5,Math.max(1,+c.sets||3)),reps:Math.min(20,Math.max(5,+c.reps||15)),note:c.note||""}};
+const count=id=>ONE[id]?1:cfg(id).sets,ids=t=>PLAN[t].parts.flatMap(p=>p[1]);
+const got=(k,id)=>(S.ticks[k]?.[id]||[]).slice(0,count(id)).filter(Boolean).length;
+const prog=(k,t)=>[ids(t).reduce((a,i)=>a+got(k,i),0),ids(t).reduce((a,i)=>a+count(i),0)];
+/* Streak: planned sessions done in a row. A session can be caught up any day that week;
+   passes neither add nor break; only an unfinished PAST week breaks it. */
+function stats(){
+ const done=Object.keys(S.slots).filter(k=>S.slots[k].s==="done").sort(),now=week();
+ let run=0,best=0,perfect=0;
+ if(done.length)for(let w=done[0].slice(0,10);w<=now;w=add(w,7)){let n=0;
+  for(const t of TYPES){const s=S.slots[w+"|"+t]?.s;if(s==="done"){run++;n++;best=Math.max(best,run)}else if(!s&&w<now)run=0}
+  if(n===3)perfect++}
+ const by=t=>done.filter(k=>k.endsWith(t)).length;
+ return{total:done.length,run,best,perfect,min:Math.min(...TYPES.map(by)),fun:Object.values(S.fun).filter(Boolean).length};
+}
+const BADGES=[["First olive","1 session",s=>s.total>=1],["Full set","All 3 types done",s=>s.min>=1],["Perfect week","3 in one week",s=>s.perfect>=1],
+ ["On a roll","6 in a row",s=>s.best>=6],["Double figures","10 sessions",s=>s.total>=10],["Whole branch","12 sessions",s=>s.total>=12],
+ ["Unshakeable","12 in a row",s=>s.best>=12],["Fresh air","5 fun Saturdays",s=>s.fun>=5],["Quarter century","25 sessions",s=>s.total>=25],
+ ["Monthly master","4 perfect weeks",s=>s.perfect>=4],["Olive grove","50 sessions",s=>s.total>=50],["Century","100 sessions",s=>s.total>=100]];
+const olive=(on)=>`<g transform="rotate(-28)"><ellipse rx="15" ry="19" fill="${on?"#b9cf5a":"none"}" stroke="${on?"none":"#ffffff70"}" stroke-width="1.6" stroke-dasharray="${on?0:"4 4"}"/>${on?'<ellipse cx="-5" cy="-7" rx="3.5" ry="5" fill="#dbe99a"/><circle cx="3" cy="11" r="4.5" fill="#e4472a"/>':""}</g>`;
+function branch(n){
+ const f=n&&n%12===0?12:n%12;let o="",l="";
+ const at=u=>[(1-u)*(1-u)*-10+2*u*(1-u)*190+u*u*400,(1-u)*(1-u)*96+2*u*(1-u)*112+u*u*40];
+ for(let i=0;i<12;i++){const[x,y]=at(.1+i*.074),low=i%2;
+  l+=`<path d="M0 0C10-14 30-16 44-6 30 4 12 6 0 0" fill="${i<f?"#8ea33f":"#64752a"}" transform="translate(${x} ${y}) rotate(${low?-62:-38})"/>`;
+  o+=`<path d="M${x} ${y}v${low?26:12}" stroke="#a08a58" stroke-width="2"/><g transform="translate(${x} ${y+(low?42:28)})">${olive(i<f)}</g>`}
+ return`<svg viewBox="0 0 400 172" role="img" aria-label="Olive branch with ${f} of 12 olives grown"><path d="M-10 96Q190 112 400 40" fill="none" stroke="#a08a58" stroke-width="6"/>${l}${o}</svg>`;
+}
+const badge=on=>`<svg viewBox="-32 -32 64 64" aria-hidden="true"><circle r="30" fill="${on?"#45531a":"none"}" stroke="${on?"none":"var(--line)"}" stroke-width="2" stroke-dasharray="5 5"/>${on?olive(true):""}</svg>`;
+/* ---------- views ---------- */
+let tab="today",sel=dow(),open=null,lastDay=iso(new Date());
+const typeOn=d=>TYPES.find(t=>PLAN[t].day===d);
+function today(){
+ const w=week(),t=typeOn(sel),k=w+"|"+t,sl=S.slots[k];
+ let h=`<div class="days">${DAYS.map((d,i)=>{const y=typeOn(i),s=y?S.slots[w+"|"+y]?.s||"todo":i===5&&S.fun[w]?"done":"";return`<button data-a="day" data-v="${i}" aria-pressed="${i===sel}" aria-label="${d}${s?", "+(s==="todo"?"to do":s==="pass"?"pass used":"done"):""}">${i===dow()?"Today":d.slice(0,3)}<i class="${s}">${s==="done"?"✓":s==="pass"?"–":""}</i></button>`}).join("")}</div>`;
+ if(!t){
+  const left=TYPES.filter(x=>!S.slots[w+"|"+x]);
+  h+=sel===5?`<h2>Fun day</h2><p class="mut" style="margin-top:6px">Optional. Do something active you enjoy, or take the dog out.</p><button class="btn" data-a="fun">${S.fun[w]?"Done ✓ (tap to undo)":"I did something fun"}</button>`
+   :`<h2>Rest day</h2><p style="margin-top:8px">Resting is part of the plan: it's when your muscles recover and get stronger. Your streak is safe.</p>`;
+  h+=`<h3>${left.length?"Still to do this week":"All done this week"}</h3>`+(left.map(x=>`<button class="ex" style="border:0;width:100%;text-align:left;min-height:60px" data-a="day" data-v="${PLAN[x].day}"><b>${PLAN[x].name}</b><br><span class="mut">${DAYS[PLAN[x].day]}</span></button>`).join("")||`<p class="mut">Nothing left. Enjoy it.</p>`);
+  return h}
+ const[a,b]=prog(k,t);
+ h+=`<h2>${PLAN[t].name}</h2><p class="mut" style="margin-top:6px">${sl?.s==="done"?"Finished "+nice(sl.d)+". Nice work.":sl?.s==="pass"?"Pass used. Your streak is safe.":DAYS[sel]+" · "+a+" of "+b+" ticked"}</p>`;
+ if(sl)return h+`<button class="link" data-a="undo" data-v="${k}">${sl.s==="done"?"Reopen this session":"Take the pass back"}</button>`;
+ for(const[n,list]of PLAN[t].parts){h+=`<h3>${n}</h3>`;for(const id of list){const one=ONE[id],c=cfg(id),tk=S.ticks[k]?.[id]||[],nm=one?one[0]:EX[id][0];
+  h+=`<div class="ex"><div class="top">${one?`<div class="nm">${nm}<small>${one[1]}</small></div>`:`<button class="nm" data-a="open" data-v="${id}" aria-expanded="${open===id}">${nm}<small>${c.sets} × ${c.reps}${c.note?" · "+esc(c.note):""} · ${open===id?"close":"how to"}</small></button>`}
+  <div class="sets">${Array.from({length:count(id)},(_,i)=>`<button class="set" data-a="set" data-k="${k}" data-v="${id}" data-i="${i}" aria-pressed="${!!tk[i]}" aria-label="${nm}${one?"":" set "+(i+1)}">${tk[i]?"✓":one?"":c.reps}</button>`).join("")}</div></div>`;
+  if(open===id)h+=`<div class="more"><p>${EX[id][1]}</p><div class="step"><span>Sets</span><button data-a="cfg" data-v="${id}" data-f="sets" data-n="-1" aria-label="Fewer sets">−</button><b>${c.sets}</b><button data-a="cfg" data-v="${id}" data-f="sets" data-n="1" aria-label="More sets">+</button></div><div class="step"><span>Reps</span><button data-a="cfg" data-v="${id}" data-f="reps" data-n="-1" aria-label="Fewer reps">−</button><b>${c.reps}</b><button data-a="cfg" data-v="${id}" data-f="reps" data-n="1" aria-label="More reps">+</button></div><label style="display:block;margin-top:12px">My machine settings<input type="text" id="note" data-id="${id}" maxlength="40" placeholder="e.g. seat 4, pin 3" value="${esc(c.note)}"></label></div>`;
+  h+=`</div>`}}
+ return h+`<button class="btn" data-a="finish" data-v="${k}" ${a?"":"disabled"}>${a===b?"Finish session":a?"Finish here, it still counts":"Tick something to start"}</button><button class="link" data-a="pass" data-v="${k}">Poorly, sore or away? Use a pass</button>`;
+}
+function progress(){
+ const s=stats(),w=week(),wks=Array.from({length:8},(_,i)=>add(w,-7*i));
+ return`<div class="stats"><div><b>${s.total}</b>sessions done</div><div><b>${s.run}</b>in a row now</div><div><b>${s.best}</b>best streak</div><div><b>${s.perfect}</b>perfect weeks</div></div>
+ <h3>Last 8 weeks</h3><p class="mut">Forgot to tick one? Tap it to fix it.</p><div class="wk mut"><span></span>${TYPES.map(t=>`<span style="text-align:center">${DAYS[PLAN[t].day].slice(0,3)}</span>`).join("")}</div>
+ ${wks.map(x=>`<div class="wk"><span>${x===w?"This week":nice(x)}</span>${TYPES.map(t=>{const q=S.slots[x+"|"+t]?.s;return`<button class="${q||""}" data-a="cell" data-v="${x}|${t}" aria-label="${PLAN[t].name}, week of ${nice(x)}: ${q||"not done"}">${q==="done"?"✓":q==="pass"?"Pass":""}</button>`}).join("")}</div>`).join("")}
+ <h3>Badges</h3><div class="badges">${BADGES.map(([n,d,f])=>`<div class="${f(s)?"":"off"}">${badge(f(s))}<b>${n}</b><br>${d}</div>`).join("")}</div>
+ <h3>Back up</h3><p class="mut">Progress lives only on this phone. Copy it somewhere safe, or paste a backup to restore.</p><textarea id="bk" rows="3" aria-label="Backup text" placeholder="Paste a backup here"></textarea><button class="btn" data-a="copy">Copy my backup</button><button class="link" data-a="restore">Restore from the box above</button>`;
+}
+function tips(){return`<h3>My week</h3><ul>${DAYS.map((d,i)=>`<li><b>${d}</b><span>${typeOn(i)?PLAN[typeOn(i)].name:i===5?"Fun activity or dog walk":"Rest"}</span></li>`).join("")}</ul>
+ <h3>Rest timer</h3><p class="mut">Starts when you tick a set.</p><div class="days" style="grid-template-columns:repeat(4,1fr);margin:10px 0 0">${[0,45,60,90].map(n=>`<button data-a="rest" data-v="${n}" aria-pressed="${S.rest===n}">${n?n+"s":"Off"}</button>`).join("")}</div>
+ <h3>How the streak works</h3><ul><li>Each planned session you finish adds one.</li><li>Miss the day? Do it any time before Sunday ends.</li><li>Rest days never break it.</li><li>Poorly, sore or away? A pass protects it. Use as many as you need.</li></ul>
+ <h3>Gym reminders</h3><ul>${TIPS.map(x=>`<li>${x}</li>`).join("")}</ul>
+ <p style="margin-top:20px;font-weight:700">It's about getting stronger, learning and enjoying yourself.</p><p class="mut" style="margin-top:8px">Check the full routine and the set and rep targets with your PT before following it. You can change sets and reps by tapping an exercise.</p>`}
+function render(){
+ const s=stats();$("streak").textContent=s.run;$("streakL").textContent=(s.run===1?"session":"sessions")+" in a row";
+ const n=s.total&&s.total%12===0?12:s.total%12,full=Math.floor(s.total/12);
+ $("total").innerHTML=`${n} of 12 olives${full?`<br>${pl(full,"full branch").replace("branchs","branches")}`:""}`;
+ $("branch").innerHTML=branch(s.total);
+ $("main").innerHTML={today,progress,tips}[tab]();
+ document.querySelectorAll("nav button").forEach(b=>b.dataset.v===tab?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
+}
+/* ---------- dialog, timer ---------- */
+const D=$("dlg"),show=h=>{D.innerHTML=h;if(!D.open)D.showModal()};
+const say=(t,p,pre="")=>show(`${pre}<h2>${t}</h2><p style="margin-top:10px">${p}</p><button class="btn" data-a="close">OK</button>`);
+let end=0,tick=0,bye=0;
+const paint=()=>{const r=Math.ceil((end-Date.now())/1000);if(r<=0){clearInterval(tick);tick=0;$('timer').classList.add('go');$('tl').textContent='Next set';$('tt').textContent='Go';bye=setTimeout(stop,6000);return}$("tt").textContent=Math.floor(r/60)+":"+String(r%60).padStart(2,0)};
+const stop=()=>{clearInterval(tick);clearTimeout(bye);$('timer').classList.remove('go');$('tl').textContent='Rest';tick=0;$("timer").hidden=true};
+const start=()=>{if(!S.rest)return;stop();
+ end=Date.now()+S.rest*1000;tick=setInterval(paint,250);$("timer").hidden=false;paint()};
+/* Deliberately silent: the app never opens an audio session, so it can't interrupt music. */
+let lock;const wake=async()=>{try{if(!lock||lock.released)lock=await navigator.wakeLock.request("screen")}catch(e){}};
+/* ---------- actions ---------- */
+const A={
+ tab(d){tab=d.v;scrollTo(0,0)},day(d){sel=+d.v;tab="today";open=null},open(d){open=open===d.v?null:d.v},
+ set(d){const a=((S.ticks[d.k]??={})[d.v]??=[]),i=+d.i;a[i]=a[i]?0:1;const t=d.k.split("|")[1],[x,y]=prog(d.k,t);if(a[i]&&!ONE[d.v]&&x<y)start();else if(x===y)stop();wake()},
+ cfg(d){const c=cfg(d.v);c[d.f]+=+d.n;S.cfg[d.v]=c;S.cfg[d.v]=cfg(d.v)},
+ finish(d){const b=stats(),had=BADGES.map(x=>x[2](b)),[n,t]=prog(d.v,d.v.split("|")[1]);S.slots[d.v]={s:"done",d:iso(new Date()),n,t};stop();try{lock?.release()}catch(e){}
+  const s=stats(),nw=BADGES.filter((x,i)=>x[2](s)&&!had[i]);
+  show(`<svg class="pop" viewBox="-26 -26 52 52" aria-hidden="true">${olive(true)}</svg><h2>Session ${s.total} done</h2><p style="margin-top:10px">${s.run>1?s.run+" in a row. ":""}You've grown ${s.total===1?"your first":"another"} olive${s.total%12===0?", and that's a whole branch":""}.</p>${nw.length?`<p style="margin-top:14px"><b>New badge${nw.length>1?"s":""}: ${nw.map(x=>x[0]).join(", ")}</b></p>`:""}<button class="btn" data-a="close">Lovely</button>`);scrollTo(0,0)},
+ pass(d){S.slots[d.v]={s:"pass",d:iso(new Date())};stop();scrollTo(0,0);say("Pass used","Your streak is safe. Look after yourself, and tell someone if something hurts.")},
+ undo(d){delete S.slots[d.v]},fun(){const w=week();S.fun[w]=!S.fun[w]},rest(d){S.rest=+d.v},
+ cell(d){const[w,t]=d.v.split("|");show(`<h2>${PLAN[t].name}</h2><p class="mut">Week of ${nice(w)}</p><button class="btn" data-a="mark" data-k="${d.v}" data-v="done">Done</button><button class="link" data-a="mark" data-k="${d.v}" data-v="pass">Use a pass</button><button class="link" data-a="mark" data-k="${d.v}" data-v="">Clear</button><button class="link" data-a="close">Cancel</button>`)},
+ mark(d){const[w,t]=d.k.split("|");if(d.v)S.slots[d.k]={s:d.v,d:add(w,PLAN[t].day)};else delete S.slots[d.k];D.close()},
+ async copy(){const x=JSON.stringify(S);try{await navigator.clipboard.writeText(x);say("Copied","Paste it into Notes or a message to yourself.")}catch(e){$("bk").value=x;$("bk").select();return 1}},
+ restore(){let x;try{x=JSON.parse($("bk").value)}catch(e){}
+  if(x?.v!==1||typeof x.slots!=="object"||!x.slots){say("That didn't work","Paste the whole backup text into the box first.");return 1}
+  for(const k in x.slots)if(!/^\d{4}-\d\d-\d\d\|(legs|upper|full)$/.test(k)||!["done","pass"].includes(x.slots[k]?.s))delete x.slots[k];
+  S={...fresh(),...x};say("Restored","Your progress is back.")},
+ close(){D.close()},plus(){if(tick){end+=15000;paint()}else{stop();end=Date.now()+15000;tick=setInterval(paint,250);$('timer').hidden=false;paint()}return 1},skip(){stop();return 1}};
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b)return;const r=A[b.dataset.a](b.dataset);if(b.dataset.a==="copy"||r===1){await r;return}save();
+ const q=b.dataset,f=`[data-a="${q.a}"]`+["v","i","f","n"].filter(x=>q[x]!==undefined).map(x=>`[data-${x}="${q[x]}"]`).join("");render();$("main").querySelector(f)?.focus({preventScroll:true})});
+document.addEventListener("input",e=>{if(e.target.id==="note"){const i=e.target.dataset.id;S.cfg[i]={...cfg(i),note:e.target.value};save()}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)return;if(tick)wake();const n=iso(new Date());if(n!==lastDay){lastDay=n;sel=dow();render()}});
+render();
+if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+}</script></body></html>
