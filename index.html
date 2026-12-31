@@ -27,6 +27,8 @@ header svg{display:block;width:100%;margin-top:-6px}
 .days [aria-pressed=true]{border-color:var(--red)}
 .days i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;margin:3px auto 0;font-style:normal;font-size:13px}
 .days .todo{border:2px solid var(--grn)}.days .done{background:var(--grn);color:var(--on)}.days .pass{background:var(--line)}
+.days.two{grid-template-columns:1fr 1fr;margin:14px 0 0}.days.two button{min-height:48px;font-size:16px}.days button:disabled{opacity:.45}.days small{font-size:13px;font-weight:500}
+.pick{border:0;width:100%;text-align:left;min-height:60px}.chg{border:1.5px solid var(--line);background:none;border-radius:14px;min-height:44px;padding:0 16px;font-weight:600;font-size:16px;margin-top:12px}
 .ex{background:var(--card);border-radius:18px;padding:12px 14px;margin-top:10px}
 .ex .top{display:flex;align-items:center;gap:10px;justify-content:space-between}
 .ex .nm{background:none;border:0;padding:6px 0;text-align:left;flex:1;font-weight:700}
@@ -82,15 +84,18 @@ const EX={
  crunch:["Abdominal crunch machine","Curl your ribs towards your hips using your tummy, not your arms."],
  bird:["Bird dogs","On hands and knees, reach the opposite arm and leg. Keep your hips level. Check with your PT whether 15 is per side or in total."],
  dead:["Dead bugs","On your back, lower the opposite arm and leg. Keep your lower back gently pressed down. Check with your PT whether 15 is per side or in total."]};
-const ONE={warm:["Warm-up","5–10 min gentle walking or cycling"],tread:["Treadmill","5–10 min easy walking"],cross:["Cross trainer","5–10 min comfortable pace"],stretch:["Gentle stretching","Slow and easy, nothing painful"]};
+const ONE={warm:["Warm-up","5–10 min gentle walking or cycling"],tread:["Treadmill","5–10 min easy walking"],cross:["Cross trainer","5–10 min comfortable pace"],stretch:["Gentle stretching","Slow and easy, nothing painful"],sw1:["Easy lengths","A few gentle ones to warm up"],sw2:["Main swim","Any stroke, at a comfortable pace"],sw3:["Cool down","Slow lengths, then a gentle stretch"]};
 const PLAN={
  legs:{day:0,name:"Legs",parts:[["Warm up",["warm"]],["Machines",["press","curl","ext","abd","add","addl"]],["Cardio",["tread"]]]},
  upper:{day:2,name:"Upper body",parts:[["Warm up",["warm"]],["Machines",["lat","chest","row","bicep","shoulder"]],["Cardio",["cross"]]]},
  full:{day:4,name:"Full body & core",parts:[["Warm up",["warm"]],["Full-body machines",["press","row","chest"]],["Core",["crunch","bird","dead"]],["Cardio and cool down",["cross","stretch"]]]}};
-const TYPES=Object.keys(PLAN),DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const TYPES=Object.keys(PLAN);
+/* Swim can stand in for the full-body session, and counts the same. */
+PLAN.swim={name:"Swim",parts:[["In the pool",["sw1","sw2","sw3"]]]};
+const DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 const TIPS=["Bring a water bottle.","Warm up before starting.","Take breaks between sets.","Use comfortable resistance.","Ask for help with unfamiliar machines.","Focus on good technique rather than heavy weights.","Stop if something hurts.","Eat enough and get plenty of sleep to support recovery."];
 /* ---------- storage ---------- */
-const KEY="gym-tracker-v1",fresh=()=>({v:1,slots:{},ticks:{},cfg:{},fun:{},rest:60});
+const KEY="gym-tracker-v1",fresh=()=>({v:1,slots:{},ticks:{},cfg:{},fun:{},rest:60,days:{},move:{},swim:{}});
 let S=fresh();try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.slots)S={...S,...x}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){say("Couldn't save","This phone isn't letting the app store progress. Check you're not in private browsing.")}};
 try{navigator.storage?.persist?.()}catch(e){}
@@ -102,6 +107,13 @@ const dow=()=>(new Date().getDay()+6)%7,week=()=>add(iso(new Date()),-dow());
 const nice=s=>day(s).toLocaleDateString("en-GB",{day:"numeric",month:"short"});
 const pl=(n,w)=>n+" "+w+(n===1?"":"s");
 const cfg=id=>{const c=S.cfg[id]||{};return{sets:Math.min(5,Math.max(1,+c.sets||3)),reps:Math.min(20,Math.max(5,+c.reps||15)),note:c.note||""}};
+/* Which day each session sits on. S.days = her usual days, S.move = changes for one week.
+   Finished sessions keep their day; anything that clashes slides to the next free day. */
+const okDay=v=>Number.isInteger(v)&&v>=0&&v<7,usual=t=>okDay(S.days[t])?S.days[t]:PLAN[t].day;
+function layout(w){const out={},used=new Set(),rank=t=>S.slots[w+"|"+t]?0:okDay(S.move[w+"|"+t])?1:2;
+ for(const t of[...TYPES].sort((a,b)=>rank(a)-rank(b))){const m=S.move[w+"|"+t];let d=okDay(m)?m:usual(t);while(used.has(d))d=(d+1)%7;used.add(d);out[t]=d}
+ return out}
+const kind=k=>{const t=k.split("|")[1];return t==="full"&&S.swim[k]?"swim":t};
 const count=id=>ONE[id]?1:cfg(id).sets,ids=t=>PLAN[t].parts.flatMap(p=>p[1]);
 const got=(k,id)=>(S.ticks[k]?.[id]||[]).slice(0,count(id)).filter(Boolean).length;
 const prog=(k,t)=>[ids(t).reduce((a,i)=>a+got(k,i),0),ids(t).reduce((a,i)=>a+count(i),0)];
@@ -110,8 +122,8 @@ const prog=(k,t)=>[ids(t).reduce((a,i)=>a+got(k,i),0),ids(t).reduce((a,i)=>a+cou
 function stats(){
  const done=Object.keys(S.slots).filter(k=>S.slots[k].s==="done").sort(),now=week();
  let run=0,best=0,perfect=0;
- if(done.length)for(let w=done[0].slice(0,10);w<=now;w=add(w,7)){let n=0;
-  for(const t of TYPES){const s=S.slots[w+"|"+t]?.s;if(s==="done"){run++;n++;best=Math.max(best,run)}else if(!s&&w<now)run=0}
+ if(done.length)for(let w=done[0].slice(0,10);w<=now;w=add(w,7)){let n=0;const l=layout(w);
+  for(const t of[...TYPES].sort((a,b)=>l[a]-l[b])){const s=S.slots[w+"|"+t]?.s;if(s==="done"){run++;n++;best=Math.max(best,run)}else if(!s&&w<now)run=0}
   if(n===3)perfect++}
  const by=t=>done.filter(k=>k.endsWith(t)).length;
  return{total:done.length,run,best,perfect,min:Math.min(...TYPES.map(by)),fun:Object.values(S.fun).filter(Boolean).length};
@@ -132,37 +144,44 @@ function branch(n){
 const badge=on=>`<svg viewBox="-32 -32 64 64" aria-hidden="true"><circle r="30" fill="${on?"#45531a":"none"}" stroke="${on?"none":"var(--line)"}" stroke-width="2" stroke-dasharray="5 5"/>${on?olive(true):""}</svg>`;
 /* ---------- views ---------- */
 let tab="today",sel=dow(),open=null,lastDay=iso(new Date());
-const typeOn=d=>TYPES.find(t=>PLAN[t].day===d);
+let moving=false;const typeOn=d=>{const l=layout(week());return TYPES.find(t=>l[t]===d)};
 function today(){
- const w=week(),t=typeOn(sel),k=w+"|"+t,sl=S.slots[k];
+ const w=week(),t=typeOn(sel),k=w+"|"+t,sl=S.slots[k],lay=layout(w),c=t&&kind(k),isToday=sel===dow();
  let h=`<div class="days">${DAYS.map((d,i)=>{const y=typeOn(i),s=y?S.slots[w+"|"+y]?.s||"todo":i===5&&S.fun[w]?"done":"";return`<button data-a="day" data-v="${i}" aria-pressed="${i===sel}" aria-label="${d}${s?", "+(s==="todo"?"to do":s==="pass"?"pass used":"done"):""}">${i===dow()?"Today":d.slice(0,3)}<i class="${s}">${s==="done"?"✓":s==="pass"?"–":""}</i></button>`}).join("")}</div>`;
+ const fun=`<button class="btn" data-a="fun">${S.fun[w]?"Fun activity done ✓ (tap to undo)":"I did something fun"}</button>`;
  if(!t){
   const left=TYPES.filter(x=>!S.slots[w+"|"+x]);
-  h+=sel===5?`<h2>Fun day</h2><p class="mut" style="margin-top:6px">Optional. Do something active you enjoy, or take the dog out.</p><button class="btn" data-a="fun">${S.fun[w]?"Done ✓ (tap to undo)":"I did something fun"}</button>`
+  h+=sel===5?`<h2>Fun day</h2><p class="mut" style="margin-top:6px">Optional. Do something active you enjoy, or take the dog out.</p>${fun}`
    :`<h2>Rest day</h2><p style="margin-top:8px">Resting is part of the plan: it's when your muscles recover and get stronger. Your streak is safe.</p>`;
-  h+=`<h3>${left.length?"Still to do this week":"All done this week"}</h3>`+(left.map(x=>`<button class="ex" style="border:0;width:100%;text-align:left;min-height:60px" data-a="day" data-v="${PLAN[x].day}"><b>${PLAN[x].name}</b><br><span class="mut">${DAYS[PLAN[x].day]}</span></button>`).join("")||`<p class="mut">Nothing left. Enjoy it.</p>`);
-  return h}
- const[a,b]=prog(k,t);
- h+=`<h2>${PLAN[t].name}</h2><p class="mut" style="margin-top:6px">${sl?.s==="done"?"Finished "+nice(sl.d)+". Nice work.":sl?.s==="pass"?"Pass used. Your streak is safe.":DAYS[sel]+" · "+a+" of "+b+" ticked"}</p>`;
- if(sl)return h+`<button class="link" data-a="undo" data-v="${k}">${sl.s==="done"?"Reopen this session":"Take the pass back"}</button>`;
- for(const[n,list]of PLAN[t].parts){h+=`<h3>${n}</h3>`;for(const id of list){const one=ONE[id],c=cfg(id),tk=S.ticks[k]?.[id]||[],nm=one?one[0]:EX[id][0];
+  if(!left.length)return h+`<h3>All done this week</h3><p class="mut">Nothing left. Enjoy it.</p>`;
+  h+=`<h3>${isToday?"At the gym today instead?":"Going on "+DAYS[sel]+" instead?"}</h3><p class="mut">Pick a session to move it here.</p>`;
+  return h+left.map(x=>`<button class="ex pick" data-a="move" data-k="${w}|${x}" data-v="${sel}"><b>${PLAN[kind(w+"|"+x)].name}</b><br><span class="mut">Planned for ${DAYS[lay[x]]}</span></button>`).join("")}
+ const[a,b]=prog(k,c);
+ h+=`<h2>${PLAN[c].name}</h2><p class="mut" style="margin-top:6px">${sl?.s==="done"?"Finished "+nice(sl.d)+". Nice work.":sl?.s==="pass"?"Pass used. Your streak is safe.":DAYS[sel]+" · "+a+" of "+b+" ticked"}</p>`;
+ const sat=sel===5?fun:"";
+ if(sl)return h+`<button class="link" data-a="undo" data-v="${k}">${sl.s==="done"?"Reopen this session":"Take the pass back"}</button>`+sat;
+ h+=`<button class="chg" data-a="moving" aria-expanded="${moving}">${moving?"Keep this day":"Change day"}</button>`;
+ if(moving)h+=`<p class="mut" style="margin-top:8px">When are you going this week?</p><div class="days" style="margin:8px 0 0">${DAYS.map((d,i)=>{const o=TYPES.find(x=>lay[x]===i),no=o&&o!==t&&S.slots[w+"|"+o];return`<button data-a="move" data-k="${k}" data-v="${i}" aria-pressed="${i===sel}" ${no?"disabled":""} aria-label="${d}${no?", already used":o&&o!==t?", swaps with "+PLAN[o].name:""}">${d.slice(0,3)}<br><small>${no?"done":o&&o!==t?"swap":""}</small></button>`}).join("")}</div>`;
+ if(t==="full")h+=`<div class="days two">${[["","Gym"],["1","Swim"]].map(([v,n])=>`<button data-a="swim" data-k="${k}" data-v="${v}" aria-pressed="${!!v===!!S.swim[k]}">${n}</button>`).join("")}</div>`;
+ for(const[n,list]of PLAN[c].parts){h+=`<h3>${n}</h3>`;for(const id of list){const one=ONE[id],c=cfg(id),tk=S.ticks[k]?.[id]||[],nm=one?one[0]:EX[id][0];
   h+=`<div class="ex"><div class="top">${one?`<div class="nm">${nm}<small>${one[1]}</small></div>`:`<button class="nm" data-a="open" data-v="${id}" aria-expanded="${open===id}">${nm}<small>${c.sets} × ${c.reps}${c.note?" · "+esc(c.note):""} · ${open===id?"close":"how to"}</small></button>`}
   <div class="sets">${Array.from({length:count(id)},(_,i)=>`<button class="set" data-a="set" data-k="${k}" data-v="${id}" data-i="${i}" aria-pressed="${!!tk[i]}" aria-label="${nm}${one?"":" set "+(i+1)}">${tk[i]?"✓":one?"":c.reps}</button>`).join("")}</div></div>`;
   if(open===id)h+=`<div class="more"><p>${EX[id][1]}</p><div class="step"><span>Sets</span><button data-a="cfg" data-v="${id}" data-f="sets" data-n="-1" aria-label="Fewer sets">−</button><b>${c.sets}</b><button data-a="cfg" data-v="${id}" data-f="sets" data-n="1" aria-label="More sets">+</button></div><div class="step"><span>Reps</span><button data-a="cfg" data-v="${id}" data-f="reps" data-n="-1" aria-label="Fewer reps">−</button><b>${c.reps}</b><button data-a="cfg" data-v="${id}" data-f="reps" data-n="1" aria-label="More reps">+</button></div><label style="display:block;margin-top:12px">My machine settings<input type="text" id="note" data-id="${id}" maxlength="40" placeholder="e.g. seat 4, pin 3" value="${esc(c.note)}"></label></div>`;
   h+=`</div>`}}
- return h+`<button class="btn" data-a="finish" data-v="${k}" ${a?"":"disabled"}>${a===b?"Finish session":a?"Finish here, it still counts":"Tick something to start"}</button><button class="link" data-a="pass" data-v="${k}">Poorly, sore or away? Use a pass</button>`;
+ return h+`<button class="btn" data-a="finish" data-v="${k}" ${a?"":"disabled"}>${a===b?"Finish session":a?"Finish here, it still counts":"Tick something to start"}</button><button class="link" data-a="pass" data-v="${k}">Poorly, sore or away? Use a pass</button>`+sat;
 }
 function progress(){
  const s=stats(),w=week(),wks=Array.from({length:8},(_,i)=>add(w,-7*i));
  return`<div class="stats"><div><b>${s.total}</b>sessions done</div><div><b>${s.run}</b>in a row now</div><div><b>${s.best}</b>best streak</div><div><b>${s.perfect}</b>perfect weeks</div></div>
- <h3>Last 8 weeks</h3><p class="mut">Forgot to tick one? Tap it to fix it.</p><div class="wk mut"><span></span>${TYPES.map(t=>`<span style="text-align:center">${DAYS[PLAN[t].day].slice(0,3)}</span>`).join("")}</div>
- ${wks.map(x=>`<div class="wk"><span>${x===w?"This week":nice(x)}</span>${TYPES.map(t=>{const q=S.slots[x+"|"+t]?.s;return`<button class="${q||""}" data-a="cell" data-v="${x}|${t}" aria-label="${PLAN[t].name}, week of ${nice(x)}: ${q||"not done"}">${q==="done"?"✓":q==="pass"?"Pass":""}</button>`}).join("")}</div>`).join("")}
+ <h3>Last 8 weeks</h3><p class="mut">Forgot to tick one? Tap it to fix it.</p><div class="wk mut"><span></span>${TYPES.map(t=>`<span style="text-align:center">${{legs:"Legs",upper:"Upper",full:"Full / swim"}[t]}</span>`).join("")}</div>
+ ${wks.map(x=>`<div class="wk"><span>${x===w?"This week":nice(x)}</span>${TYPES.map(t=>{const z=S.slots[x+"|"+t],q=z?.s;return`<button class="${q||""}" data-a="cell" data-v="${x}|${t}" aria-label="${PLAN[t].name}, week of ${nice(x)}: ${q||"not done"}">${q==="done"?(z.swim?"Swim ✓":"✓"):q==="pass"?"Pass":""}</button>`}).join("")}</div>`).join("")}
  <h3>Badges</h3><div class="badges">${BADGES.map(([n,d,f])=>`<div class="${f(s)?"":"off"}">${badge(f(s))}<b>${n}</b><br>${d}</div>`).join("")}</div>
  <h3>Back up</h3><p class="mut">Progress lives only on this phone. Copy it somewhere safe, or paste a backup to restore.</p><textarea id="bk" rows="3" aria-label="Backup text" placeholder="Paste a backup here"></textarea><button class="btn" data-a="copy">Copy my backup</button><button class="link" data-a="restore">Restore from the box above</button>`;
 }
-function tips(){return`<h3>My week</h3><ul>${DAYS.map((d,i)=>`<li><b>${d}</b><span>${typeOn(i)?PLAN[typeOn(i)].name:i===5?"Fun activity or dog walk":"Rest"}</span></li>`).join("")}</ul>
+function tips(){return`<h3>This week</h3><ul>${DAYS.map((d,i)=>`<li><b>${d}</b><span>${typeOn(i)?PLAN[kind(week()+"|"+typeOn(i))].name:i===5?"Fun activity or dog walk":"Rest"}</span></li>`).join("")}</ul>
+ <h3>My usual gym days</h3><p class="mut">Used every week. For a one-off change, tap Change day on the session. Try to leave a rest day between sessions.</p>${TYPES.map(t=>`<p style="margin-top:14px;font-weight:700">${PLAN[t].name}</p><div class="days" style="margin:6px 0 0">${DAYS.map((d,i)=>`<button data-a="usual" data-k="${t}" data-v="${i}" aria-pressed="${usual(t)===i}" aria-label="${PLAN[t].name} on ${d}" style="min-height:46px">${d.slice(0,3)}</button>`).join("")}</div>`).join("")}
  <h3>Rest timer</h3><p class="mut">Starts when you tick a set.</p><div class="days" style="grid-template-columns:repeat(4,1fr);margin:10px 0 0">${[0,45,60,90].map(n=>`<button data-a="rest" data-v="${n}" aria-pressed="${S.rest===n}">${n?n+"s":"Off"}</button>`).join("")}</div>
- <h3>How the streak works</h3><ul><li>Each planned session you finish adds one.</li><li>Miss the day? Do it any time before Sunday ends.</li><li>Rest days never break it.</li><li>Poorly, sore or away? A pass protects it. Use as many as you need.</li></ul>
+ <h3>How the streak works</h3><ul><li>Each planned session you finish adds one.</li><li>Can't make the day? Move it. Any day that week counts.</li><li>A swim counts the same as the full-body session.</li><li>Rest days never break it.</li><li>Poorly, sore or away? A pass protects it. Use as many as you need.</li></ul>
  <h3>Gym reminders</h3><ul>${TIPS.map(x=>`<li>${x}</li>`).join("")}</ul>
  <p style="margin-top:20px;font-weight:700">It's about getting stronger, learning and enjoying yourself.</p><p class="mut" style="margin-top:8px">Check the full routine and the set and rep targets with your PT before following it. You can change sets and reps by tapping an exercise.</p>`}
 function render(){
@@ -185,26 +204,28 @@ const start=()=>{if(!S.rest)return;stop();
 let lock;const wake=async()=>{try{if(!lock||lock.released)lock=await navigator.wakeLock.request("screen")}catch(e){}};
 /* ---------- actions ---------- */
 const A={
- tab(d){tab=d.v;scrollTo(0,0)},day(d){sel=+d.v;tab="today";open=null},open(d){open=open===d.v?null:d.v},
- set(d){const a=((S.ticks[d.k]??={})[d.v]??=[]),i=+d.i;a[i]=a[i]?0:1;const t=d.k.split("|")[1],[x,y]=prog(d.k,t);if(a[i]&&!ONE[d.v]&&x<y)start();else if(x===y)stop();wake()},
+ tab(d){tab=d.v;scrollTo(0,0)},day(d){sel=+d.v;open=null;moving=false},moving(){moving=!moving},swim(d){if(d.v)S.swim[d.k]=1;else delete S.swim[d.k];open=null;stop()},
+ move(d){const[w,t]=d.k.split("|"),l=layout(w),to=+d.v,o=TYPES.find(x=>x!==t&&l[x]===to);if(o&&S.slots[w+"|"+o])return;for(const x of TYPES)S.move[w+"|"+x]=l[x];S.move[d.k]=to;if(o)S.move[w+"|"+o]=l[t];sel=to;moving=false;open=null;scrollTo(0,0)},
+ usual(d){const to=+d.v,was=usual(d.k),o=TYPES.find(x=>x!==d.k&&usual(x)===to),w=week();if(o)S.days[o]=was;S.days[d.k]=to;for(const x of TYPES)if(!S.slots[w+"|"+x])delete S.move[w+"|"+x]},open(d){open=open===d.v?null:d.v},
+ set(d){const a=((S.ticks[d.k]??={})[d.v]??=[]),i=+d.i;a[i]=a[i]?0:1;const[x,y]=prog(d.k,kind(d.k));if(a[i]&&!ONE[d.v]&&x<y)start();else if(x===y)stop();wake()},
  cfg(d){const c=cfg(d.v);c[d.f]+=+d.n;S.cfg[d.v]=c;S.cfg[d.v]=cfg(d.v)},
- finish(d){const b=stats(),had=BADGES.map(x=>x[2](b)),[n,t]=prog(d.v,d.v.split("|")[1]);S.slots[d.v]={s:"done",d:iso(new Date()),n,t};stop();try{lock?.release()}catch(e){}
+ finish(d){const b=stats(),had=BADGES.map(x=>x[2](b)),[n,t]=prog(d.v,kind(d.v)),[w,y]=d.v.split("|");S.move[d.v]=layout(w)[y];S.slots[d.v]={s:"done",d:iso(new Date()),n,t};if(kind(d.v)==="swim")S.slots[d.v].swim=1;moving=false;stop();try{lock?.release()}catch(e){}
   const s=stats(),nw=BADGES.filter((x,i)=>x[2](s)&&!had[i]);
   show(`<svg class="pop" viewBox="-26 -26 52 52" aria-hidden="true">${olive(true)}</svg><h2>Session ${s.total} done</h2><p style="margin-top:10px">${s.run>1?s.run+" in a row. ":""}You've grown ${s.total===1?"your first":"another"} olive${s.total%12===0?", and that's a whole branch":""}.</p>${nw.length?`<p style="margin-top:14px"><b>New badge${nw.length>1?"s":""}: ${nw.map(x=>x[0]).join(", ")}</b></p>`:""}<button class="btn" data-a="close">Lovely</button>`);scrollTo(0,0)},
- pass(d){S.slots[d.v]={s:"pass",d:iso(new Date())};stop();scrollTo(0,0);say("Pass used","Your streak is safe. Look after yourself, and tell someone if something hurts.")},
+ pass(d){const[w,y]=d.v.split("|");S.move[d.v]=layout(w)[y];moving=false;S.slots[d.v]={s:"pass",d:iso(new Date())};stop();scrollTo(0,0);say("Pass used","Your streak is safe. Look after yourself, and tell someone if something hurts.")},
  undo(d){delete S.slots[d.v]},fun(){const w=week();S.fun[w]=!S.fun[w]},rest(d){S.rest=+d.v},
- cell(d){const[w,t]=d.v.split("|");show(`<h2>${PLAN[t].name}</h2><p class="mut">Week of ${nice(w)}</p><button class="btn" data-a="mark" data-k="${d.v}" data-v="done">Done</button><button class="link" data-a="mark" data-k="${d.v}" data-v="pass">Use a pass</button><button class="link" data-a="mark" data-k="${d.v}" data-v="">Clear</button><button class="link" data-a="close">Cancel</button>`)},
- mark(d){const[w,t]=d.k.split("|");if(d.v)S.slots[d.k]={s:d.v,d:add(w,PLAN[t].day)};else delete S.slots[d.k];D.close()},
+ cell(d){const[w,t]=d.v.split("|");show(`<h2>${PLAN[t].name}</h2><p class="mut">Week of ${nice(w)}</p><button class="btn" data-a="mark" data-k="${d.v}" data-v="done">Done</button>${t==="full"?`<button class="btn" data-a="mark" data-k="${d.v}" data-v="done" data-s="1">Done as a swim</button>`:""}<button class="link" data-a="mark" data-k="${d.v}" data-v="pass">Use a pass</button><button class="link" data-a="mark" data-k="${d.v}" data-v="">Clear</button><button class="link" data-a="close">Cancel</button>`)},
+ mark(d){const[w,t]=d.k.split("|");if(d.v){const l=layout(w)[t];S.move[d.k]=l;S.slots[d.k]={s:d.v,d:add(w,l)};if(d.s)S.slots[d.k].swim=1}else delete S.slots[d.k];D.close()},
  async copy(){const x=JSON.stringify(S);try{await navigator.clipboard.writeText(x);say("Copied","Paste it into Notes or a message to yourself.")}catch(e){$("bk").value=x;$("bk").select();return 1}},
  restore(){let x;try{x=JSON.parse($("bk").value)}catch(e){}
   if(x?.v!==1||typeof x.slots!=="object"||!x.slots){say("That didn't work","Paste the whole backup text into the box first.");return 1}
   for(const k in x.slots)if(!/^\d{4}-\d\d-\d\d\|(legs|upper|full)$/.test(k)||!["done","pass"].includes(x.slots[k]?.s))delete x.slots[k];
-  S={...fresh(),...x};say("Restored","Your progress is back.")},
+  S={...fresh(),...x};for(const k of["days","move","swim","ticks","cfg","fun"])if(!S[k]||typeof S[k]!=="object")S[k]={};say("Restored","Your progress is back.")},
  close(){D.close()},plus(){if(tick){end+=15000;paint()}else{stop();end=Date.now()+15000;tick=setInterval(paint,250);$('timer').hidden=false;paint()}return 1},skip(){stop();return 1}};
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b)return;const r=A[b.dataset.a](b.dataset);if(b.dataset.a==="copy"||r===1){await r;return}save();
- const q=b.dataset,f=`[data-a="${q.a}"]`+["v","i","f","n"].filter(x=>q[x]!==undefined).map(x=>`[data-${x}="${q[x]}"]`).join("");render();$("main").querySelector(f)?.focus({preventScroll:true})});
+ const q=b.dataset,f=`[data-a="${q.a}"]`+["v","i","f","n","k"].filter(x=>q[x]!==undefined).map(x=>`[data-${x}="${q[x]}"]`).join("");render();$("main").querySelector(f)?.focus({preventScroll:true})});
 document.addEventListener("input",e=>{if(e.target.id==="note"){const i=e.target.dataset.id;S.cfg[i]={...cfg(i),note:e.target.value};save()}});
-document.addEventListener("visibilitychange",()=>{if(document.hidden)return;if(tick)wake();const n=iso(new Date());if(n!==lastDay){lastDay=n;sel=dow();render()}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)return;if(tick)wake();const n=iso(new Date());if(n!==lastDay){lastDay=n;sel=dow();moving=false;render()}});
 render();
 if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 }</script></body></html>
